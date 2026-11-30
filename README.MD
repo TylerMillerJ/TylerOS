@@ -5,6 +5,9 @@ A small operating system kernel for 32-bit x86, written from scratch in freestan
 This is a Personal Project project to understand how operating systems works from the first instruction after boot upward.
 
 **Status:** in progress. The kernel boots, prints to the screen, and has an integer math library. Memory management is being implemented now.
+Memory Management:
+- Alloc Completed
+- Creating Hashmap class to save heap allocation sizes needed for DeAlloc
 
 ---
 
