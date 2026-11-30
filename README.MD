@@ -101,10 +101,6 @@ TylerOS/
 ## Roadmap
 
 - [ ] Finish the heap allocator: `alloc`, `deAlloc`, and coalescing of adjacent free blocks
-- [ ] `kprintf` with `%d`, `%x`, `%s`, `%c`
-- [ ] Screen scrolling
-- [ ] Benchmark software `multiply`/`divide` against hardware `imul`/`div` using `rdtsc`
-- [ ] GDT and IDT, with CPU exception handlers
 - [ ] Hardware interrupts (PIC) and a timer (PIT)
 - [ ] Keyboard driver and a simple shell
 - [ ] Paging and a physical page allocator
