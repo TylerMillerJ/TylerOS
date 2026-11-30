@@ -1,6 +1,12 @@
 #pragma once
 
 
+/*
+Although this is an x86 Kernel, this Math Libary is inspired by the Nand2Tetris OS project
+Therefore it contains math functions which are unneccesary for x86, since the Nand2Tetris CPU cannot 
+perform many operations which x86 CPUs can, for example: multiply.
+*/
+
 template <typename integerTypes> 
 concept Integer = __is_integral(integerTypes);
 

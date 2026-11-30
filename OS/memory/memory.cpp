@@ -3,17 +3,26 @@
 #include "boot/multiboot.h"
 #include "math/math.h"
 #include "panic/panic.h"
+#include "datastructures/hashmap/hashmap.h"
 
 extern "C" char kernel_end[];          // set by the linker script
 
-struct FreeBlock {
-    word_t size;                       // size of this block in bytes
-    FreeBlock* next;                   // next free block, or nullptr
+struct BlockOfMemory {
+    word_t start;
+    word_t end;
 };
 
+struct AvailableMemory {
+    word_t blockCounts; //initalized to 1
+    BlockOfMemory blocks[127];
+};
+
+static AvailableMemory availableMemory;
 static word_t heapStart = 0;
 static word_t heapEnd = 0;
-static FreeBlock* freeList = nullptr;
+
+//For mapping starting addresses to the size of the current allocations
+static DataStructures::Map mallocSizes;
 
 void Memory::init(uint32_t bootloaderMagic, word_t multibootInfoAddr) {
     if (bootloaderMagic != MULTIBOOT_MAGIC) {
@@ -51,10 +60,12 @@ void Memory::init(uint32_t bootloaderMagic, word_t multibootInfoAddr) {
         panic("No usable memory after the kernel");
     }
 
-    // The whole heap starts as one big free block
-    freeList = (FreeBlock*)heapStart;
-    freeList->size = heapEnd - heapStart;
-    freeList->next = nullptr;
+    // The heap starts as one big free block
+        BlockOfMemory intialMemory = {.start = heapStart, .end = heapEnd};
+        availableMemory.blockCounts = 1;
+        availableMemory.blocks[0] = intialMemory;
+
+
 }
 
 word_t Memory::peek(word_t address) {
@@ -65,11 +76,49 @@ void Memory::poke(word_t address, word_t value) {
     *(volatile word_t*)address = value;
 }
 
+//find available heap memory of parameter size and returns pointer to begining adress, saves the size allocated in a allocation map
 void* Memory::alloc(word_t size) {
     // TODO: walk freeList, find a block big enough, split it, return its address
+
+    //design 2
+    //limitation: Does not make use of small chunks to form a big chunk, if running out of large spaces
+            //could use a link from end to next start in a struct, and save together all the range of addresses
+            //paging will be implmeented later to put together fragmented parts into larger chunks of memory
+    
+    size = Math::alignUp(size, (word_t)8);
+
+    for (word_t i = 0; i < availableMemory.blockCounts; i++){
+        word_t availableMemorykSize = availableMemory.blocks[i].end - availableMemory.blocks[i].start;
+        if (size <= availableMemorykSize){
+        
+        word_t MemoryStart = availableMemory.blocks[i].start;
+
+            if (size == availableMemorykSize){
+                --availableMemory.blockCounts;
+                //delete this block from the array
+            }
+            else {
+            availableMemory.blocks[i].start += size;
+        }
+
+        mallocSizes.insert(MemoryStart, size);
+        return (void *)MemoryStart;
+    }
+}
+    //nullptr = no free memory left
     return nullptr;
+
+
 }
 
-void Memory::deAlloc(void* object) {
-    // TODO: put the block back on freeList and merge with free neighbors
+
+//frees heap memory; knows the size allocated from the allocation map 
+void Memory::deAlloc(void *startAddress) {
+
+    //search map for size of this memory allocation
+    //delete entry from map
+
+    //rejoin the memory to the heap
+    //ensure to join memeory segments if overlapping
+    //otherwise add a new segment and count++
 }

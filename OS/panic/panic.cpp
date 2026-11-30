@@ -3,7 +3,7 @@
 #include "screen/screen.h"
 
 void panic(const char* message) {
-    Screen::setColor(15, 4);           // white on red, so it stands out
+    Screen::setColor(15, 4);           // white on red
     Screen::print("\nKERNEL PANIC: ");
     Screen::print(message);
     Screen::print("\n");
