@@ -3,7 +3,7 @@
 #include "boot/multiboot.h"
 #include "math/math.h"
 #include "panic/panic.h"
-#include "datastructures/hashmap/hashmap.h"
+#include "memory/AllocHashMap/AllocHashMap.h"
 
 extern "C" char kernel_end[];          // set by the linker script
 
@@ -22,7 +22,7 @@ static word_t heapStart = 0;
 static word_t heapEnd = 0;
 
 //For mapping starting addresses to the size of the current allocations
-static DataStructures::Map mallocSizes;
+static AllocHashMap mallocSizes;
 
 void Memory::init(uint32_t bootloaderMagic, word_t multibootInfoAddr) {
     if (bootloaderMagic != MULTIBOOT_MAGIC) {
@@ -78,28 +78,25 @@ void Memory::poke(word_t address, word_t value) {
 
 //find available heap memory of parameter size and returns pointer to begining adress, saves the size allocated in a allocation map
 void* Memory::alloc(word_t size) {
-    // TODO: walk freeList, find a block big enough, split it, return its address
+    if (mallocSizes.isFull()) {
+        return nullptr;
+    }
 
-    //design 2
-    //limitation: Does not make use of small chunks to form a big chunk, if running out of large spaces
-            //could use a link from end to next start in a struct, and save together all the range of addresses
-            //paging will be implmeented later to put together fragmented parts into larger chunks of memory
+
+    if (size <= 0){
+        size = 1;
+    }
     
     size = Math::alignUp(size, (word_t)8);
 
     for (word_t i = 0; i < availableMemory.blockCounts; i++){
-        word_t availableMemorykSize = availableMemory.blocks[i].end - availableMemory.blocks[i].start;
-        if (size <= availableMemorykSize){
+        word_t availableMemorySize = availableMemory.blocks[i].end - availableMemory.blocks[i].start;
+        if (size <= availableMemorySize){
         
         word_t MemoryStart = availableMemory.blocks[i].start;
 
-            if (size == availableMemorykSize){
-                --availableMemory.blockCounts;
-                //delete this block from the array
-            }
-            else {
-            availableMemory.blocks[i].start += size;
-        }
+        //lazy deletion for when size == size (block size becomes 0 and will be dealt with in seperate functions which sort/manage heap)
+        availableMemory.blocks[i].start += size;
 
         mallocSizes.insert(MemoryStart, size);
         return (void *)MemoryStart;

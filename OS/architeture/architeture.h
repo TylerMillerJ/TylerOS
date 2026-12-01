@@ -1,4 +1,5 @@
 #pragma once
+#include <stdint.h>
 
 
 #define WORD_SIZE (__SIZEOF_POINTER__)
